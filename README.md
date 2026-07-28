@@ -1,29 +1,24 @@
-# Neovim + LazyVim Setup with File Tree and Terminal
+# Neovim + LazyVim Setup with File Tree, Terminal and Telescope Search
 
-A VSCode-like Neovim setup using:
+A VSCode-like Neovim development environment using:
 
 - **LazyVim** - Neovim configuration framework
 - **Neo-tree.nvim** - File explorer sidebar
-- **ToggleTerm.nvim** - Integrated terminal at the bottom
+- **ToggleTerm.nvim** - Integrated terminal
+- **Telescope.nvim** - Fuzzy finder and project search
 
 The goal is to have:
 
 ```
 +--------------------------------+
-|            Editor              |
-|                                |
-|                                |
-|                                |
+| Neo-tree |       Editor        |
+|          |                     |
+| Files    |   Kubernetes YAML   |
+|          |                     |
 +--------------------------------+
-|            Terminal            |
+|          Terminal              |
 +--------------------------------+
 ```
-
-With:
-
-- File tree on the left
-- Code editor in the middle
-- Terminal at the bottom
 
 ---
 
@@ -31,13 +26,11 @@ With:
 
 ## macOS
 
-Using Homebrew:
-
 ```bash
 brew install neovim
 ```
 
-Check version:
+Check:
 
 ```bash
 nvim --version
@@ -53,31 +46,31 @@ NVIM v0.10+
 
 # 2. Install LazyVim
 
-Backup existing Neovim config:
+Backup existing configuration:
 
 ```bash
 mv ~/.config/nvim ~/.config/nvim.backup
 ```
 
-Clone LazyVim starter:
+Install LazyVim starter:
 
 ```bash
 git clone https://github.com/LazyVim/starter ~/.config/nvim
 ```
 
-Remove starter git history:
+Remove git history:
 
 ```bash
 rm -rf ~/.config/nvim/.git
 ```
 
-Start Neovim:
+Start:
 
 ```bash
 nvim
 ```
 
-LazyVim will automatically install plugins.
+LazyVim will install plugins automatically.
 
 ---
 
@@ -91,15 +84,21 @@ brew install git
 
 ## Ripgrep
 
-Used for searching files:
+Required by Telescope live search:
 
 ```bash
 brew install ripgrep
 ```
 
+Verify:
+
+```bash
+rg --version
+```
+
 ## fd
 
-Used by Telescope:
+Required for fast file finding:
 
 ```bash
 brew install fd
@@ -149,11 +148,7 @@ return {
 }
 ```
 
-Restart Neovim:
-
-```bash
-nvim
-```
+Restart Neovim.
 
 ---
 
@@ -187,29 +182,167 @@ Restart Neovim.
 
 ---
 
-# 6. Useful Keyboard Shortcuts
+# 6. Configure Telescope Search
 
-## File Tree
+Telescope is the fuzzy finder for Neovim.
 
-Open Neo-tree:
+It provides:
+
+- Find files
+- Search text in project
+- Search buffers
+- Search commands
+
+It is similar to:
+
+| VSCode | LazyVim |
+|---|---|
+| Cmd + P | Telescope Find Files |
+| Cmd + Shift + F | Telescope Live Grep |
+| Command Palette | Telescope Commands |
+
+---
+
+## Install Telescope
+
+Create:
 
 ```
-<leader>e
+~/.config/nvim/lua/plugins/telescope.lua
+```
+
+Add:
+
+```lua
+return {
+  "nvim-telescope/telescope.nvim",
+  dependencies = {
+    "nvim-lua/plenary.nvim",
+    "nvim-telescope/telescope-fzf-native.nvim",
+  },
+  build = "make",
+}
+```
+
+Restart Neovim:
+
+```bash
+nvim
+```
+
+Install plugins:
+
+```vim
+:Lazy sync
+```
+
+---
+
+# 7. Telescope Usage
+
+## Find Files
+
+Shortcut:
+
+```
+Space + f + f
+```
+
+or:
+
+```
+:Telescope find_files
 ```
 
 Example:
+
+Search:
+
+```
+deployment
+```
+
+Results:
+
+```
+k8s/deployment.yaml
+terraform/deployment.tf
+scripts/deploy.sh
+```
+
+---
+
+## Search Text in Project
+
+Shortcut:
+
+```
+Space + f + g
+```
+
+or:
+
+```
+:Telescope live_grep
+```
+
+Example:
+
+Search:
+
+```
+ClusterIP
+```
+
+Results:
+
+```
+k8s/service.yaml
+
+type: ClusterIP
+```
+
+Useful Kubernetes searches:
+
+```
+ClusterIP
+image:
+replicas:
+apiVersion:
+kind: Service
+```
+
+---
+
+## Search Open Buffers
+
+Command:
+
+```
+:Telescope buffers
+```
+
+Quickly switch between opened files.
+
+---
+
+# 8. Keyboard Shortcuts
+
+## File Explorer
+
+Open Neo-tree:
 
 ```
 Space + e
 ```
 
-Navigate:
+Navigation:
 
 ```
-j       down
-k       up
-Enter   open file
-q       close tree
+j       Down
+k       Up
+Enter   Open file
+q       Close
 ```
 
 ---
@@ -228,74 +361,71 @@ Close terminal:
 Ctrl + \
 ```
 
-Terminal mode:
-
-Exit terminal insert mode:
+Exit terminal mode:
 
 ```
 Ctrl + x
-```
-
-or:
-
-```
-Ctrl + \
 Ctrl + n
 ```
 
 ---
 
-# 7. VSCode-like Workflow
-
-Recommended layout:
+## Search
 
 ```
-Neo-tree          Editor
-
-+---------+----------------+
-|         |                |
-| Files   |  main.lua      |
-|         |                |
-|         |                |
-+---------+----------------+
-|                           |
-| Terminal                  |
-+---------------------------+
+Space ff     Find files
+Space fg     Search text
 ```
 
-Workflow:
+---
 
-1. Open project:
+# 9. Kubernetes DevOps Workflow
+
+Example:
+
+Open project:
 
 ```bash
 nvim .
 ```
 
-2. Open file tree:
+Search Kubernetes service:
 
 ```
-Space e
+Space fg
 ```
 
-3. Edit files
+Type:
 
-4. Open terminal:
+```
+ClusterIP
+```
+
+Open result:
+
+```
+Enter
+```
+
+Edit YAML.
+
+Open terminal:
 
 ```
 Ctrl + \
 ```
 
-5. Run commands:
+Run:
 
 ```bash
-git status
-kubectl get pods
-terraform plan
+kubectl apply -f service.yaml
+kubectl get svc
+kubectl describe svc my-service
 ```
 
 ---
 
-# 8. Troubleshooting Lua Errors
+# 10. Troubleshooting Lua Errors
 
 If you see:
 
@@ -303,7 +433,7 @@ If you see:
 E5107: unexpected symbol near ':'
 ```
 
-Check syntax:
+Validate Lua:
 
 ```bash
 find ~/.config/nvim/lua -name "*.lua" -exec luac -p {} \;
@@ -327,7 +457,7 @@ opts = {
 
 ---
 
-# 9. Update Plugins
+# 11. Update Plugins
 
 Inside Neovim:
 
@@ -335,7 +465,7 @@ Inside Neovim:
 :Lazy update
 ```
 
-Check plugin status:
+Check plugins:
 
 ```vim
 :Lazy
@@ -343,29 +473,27 @@ Check plugin status:
 
 ---
 
-# 10. Final Result
+# Final Setup
 
-You now have a Neovim environment similar to VSCode:
+You now have a terminal-based IDE:
 
-✅ LazyVim plugin management  
-✅ File explorer sidebar  
-✅ Integrated terminal  
-✅ Telescope search  
+✅ LazyVim  
+✅ Neo-tree file explorer  
+✅ ToggleTerm terminal  
+✅ Telescope fuzzy search  
 ✅ LSP support  
 ✅ Git integration  
 ✅ Kubernetes-friendly workflow  
 
-Example daily workflow:
+Daily workflow:
 
-```bash
+```
 nvim .
+
+Space e       → Browse files
+Space ff      → Find file
+Space fg      → Search text
+Ctrl + \      → Terminal
 ```
 
-```
-Space + e     -> Browse files
-Ctrl + \      -> Terminal
-Space + ff    -> Find files
-Space + fg    -> Search text
-```
-
-Enjoy your terminal-based IDE 🚀
+Happy hacking with Neovim 🚀
